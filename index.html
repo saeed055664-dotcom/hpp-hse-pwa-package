@@ -32,6 +32,7 @@
     .table-wrap{overflow:auto}.badge{display:inline-block;padding:3px 8px;border-radius:20px;background:#edf5ef;color:var(--green2);font-size:12px}.badge.open{background:#fff1d6;color:#805900}
     .hidden{display:none!important}.mobile-menu{display:none}
     .notice{border-left:4px solid var(--gold);background:#fffaf0;padding:10px 12px;color:#67531f;margin-bottom:14px}
+    .report-logo{height:56px;width:auto;object-fit:contain}
     @media(max-width:1050px){.stats,.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:700px){.app{display:block}aside{position:fixed;z-index:30;width:260px;transform:translateX(-100%);transition:.2s}.app.menu-open aside{transform:none}.mobile-menu{display:block}.topbar{padding:0 12px}.topbar h2{font-size:16px}.content{padding:12px}.stats,.module-grid{grid-template-columns:1fr}form{grid-template-columns:1fr}.field.full{grid-column:auto}}
     @media print{aside,.topbar,.toolbar,.no-print{display:none!important}.app{display:block}.content{padding:0}.card{border:0}}
@@ -150,7 +151,7 @@ function renderReports(){
   setPage(tr("reports"));
   document.querySelector("#content").innerHTML=`<div class="grid stats">
     <div class="card"><b>${state.records.length}</b><span>Total records</span></div><div class="card"><b>${state.records.filter(r=>r.status==="Closed").length}</b><span>Closed</span></div>
-  </div><div class="card" style="margin-top:14px"><div class="toolbar"><b>HSE Report Summary</b><div><button class="btn no-print" id="csvBtn">${tr("export")}</button> <button class="btn primary no-print" id="printBtn">${tr("print")}</button></div></div>
+  </div><div class="card" style="margin-top:14px"><div class="toolbar"><img class="report-logo" src="cggc-logo.png" alt="CGGC"><div><button class="btn no-print" id="csvBtn">${tr("export")}</button> <button class="btn primary no-print" id="printBtn">${tr("print")}</button></div></div>
   <div class="table-wrap"><table><thead><tr><th>Module</th><th>Records</th><th>Open</th><th>Closed</th></tr></thead><tbody>${sections.map(s=>{const rs=state.records.filter(r=>r.module===s[0]);return `<tr><td>${s[1]}</td><td>${rs.length}</td><td>${rs.filter(r=>r.status==="Open").length}</td><td>${rs.filter(r=>r.status==="Closed").length}</td></tr>`}).join("")}</tbody></table></div></div>`;
   document.querySelector("#csvBtn").onclick=exportCSV;document.querySelector("#printBtn").onclick=()=>window.print();
 }
@@ -164,7 +165,7 @@ function renderSettings(){
   document.querySelector("#content").innerHTML=`<div class="card" style="max-width:720px"><h3>System Settings</h3>
   <form><div class="field"><label>User Role</label><select id="role"><option ${state.role?.includes("Owner")?"selected":""}>Owner / Super Admin</option><option ${state.role==="HSE Manager"?"selected":""}>HSE Manager</option><option ${state.role==="Supervisor"?"selected":""}>Supervisor</option><option ${state.role==="Viewer"?"selected":""}>Viewer</option></select></div>
   <div class="field"><label>Project</label><input value="Bala Hydro Power Project" id="projectName"></div>
-  <div class="field full"><b>Logo status</b><p>The CGGC official logo is not bundled. Use the actual licensed image before publishing formal reports.</p></div>
+  <div class="field full"><b>Logo status</b><img src="cggc-logo.png" alt="CGGC" style="height:70px;object-fit:contain"><p>Cleaned and prepared from the supplied CGGC image.</p></div>
   <div class="field full"><button class="btn primary" type="button" id="saveSettings">Save Settings</button></div></form></div>`;
   document.querySelector("#saveSettings").onclick=()=>{state.role=document.querySelector("#role").value;save();alert("Settings saved")};
 }
