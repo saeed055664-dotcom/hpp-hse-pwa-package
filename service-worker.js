@@ -1,4 +1,4 @@
-const CACHE = "bhpp-hse-v1";
+const CACHE = "bhpp-hse-v2";
 const ASSETS = ["./","./index.html","./manifest.json","./icon.svg","./cggc-logo.svg","./cggc-logo.png"];
 
 self.addEventListener("install", event => {

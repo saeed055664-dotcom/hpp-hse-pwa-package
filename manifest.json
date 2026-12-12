@@ -1,7 +1,7 @@
 {
   "name": "BHPP HSE Management System",
   "short_name": "BHPP HSE",
-  "description": "Hydropower Project HSE Management System",
+  "description": "Bala Hydropower Project HSE Management System",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -32,6 +32,11 @@
     .table-wrap{overflow:auto}.badge{display:inline-block;padding:3px 8px;border-radius:20px;background:#edf5ef;color:var(--green2);font-size:12px}.badge.open{background:#fff1d6;color:#805900}
     .hidden{display:none!important}.mobile-menu{display:none}
     .notice{border-left:4px solid var(--gold);background:#fffaf0;padding:10px 12px;color:#67531f;margin-bottom:14px}
+    .search-box{width:min(360px,100%)}.two-col{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .progress-track{height:8px;border-radius:20px;background:#edf1ed;overflow:hidden}.progress-track i{display:block;height:100%;background:var(--green2)}
+    .action-row{display:flex;gap:8px;flex-wrap:wrap}.kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .status.closed{background:#edf5ef;color:#27603f}.status.progress{background:#edf3ff;color:#355d9d}
+    .table-title{display:flex;align-items:center;gap:12px}.table-title img{height:42px;width:auto}
     .report-logo{height:56px;width:auto;object-fit:contain}
     @media(max-width:1050px){.stats,.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:700px){.app{display:block}aside{position:fixed;z-index:30;width:260px;transform:translateX(-100%);transition:.2s}.app.menu-open aside{transform:none}.mobile-menu{display:block}.topbar{padding:0 12px}.topbar h2{font-size:16px}.content{padding:12px}.stats,.module-grid{grid-template-columns:1fr}form{grid-template-columns:1fr}.field.full{grid-column:auto}}
@@ -74,7 +79,7 @@ const sections=[
  ["health","Occupational Health"],["environment","Environment"],["traffic","Traffic Management"],["training","Training"],
  ["incident","Incident Management"],["inspection","Inspection & Audit"],["documentation","Documentation"],["reporting","Reporting"]
 ];
-let state={records:[],role:"Owner / Super Admin"};
+let state={records:[],role:"Owner / Super Admin",projectName:"Bala Hydro Power Project",language:"en"};
 try{state=JSON.parse(localStorage.getItem("bhpp-hse-state"))||state}catch(e){}
 
 function tr(key){const lang=document.querySelector("#language").value;return T[lang]?.[key]||T.en[key]||key}
@@ -102,24 +107,38 @@ function renderDashboard(){
   setPage(tr("dashboard"));
   const open=state.records.filter(r=>r.status==="Open").length;
   const today=state.records.filter(r=>r.date===new Date().toISOString().slice(0,10)).length;
+  const closed=state.records.filter(r=>r.status==="Closed").length;
+  const completion=state.records.length?Math.round(closed/state.records.length*100):0;
   const content=document.querySelector("#content");
-  content.innerHTML=`<div class="notice">Offline mode is active. Records are saved on this device and can be exported as CSV.</div>
-  <div class="grid stats">
+  content.innerHTML=`<div class="notice">${state.projectName} — records are stored securely on this device and remain available offline.</div>
+  <div class="grid kpi-grid">
     <div class="card stat"><b>${state.records.length}</b><span>Total Records</span></div>
     <div class="card stat"><b>${open}</b><span>Open Actions</span></div>
     <div class="card stat"><b>${today}</b><span>Today</span></div>
     <div class="card stat"><b>${sections.length}</b><span>HSE Modules</span></div>
   </div>
+  <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>Action Completion</b><b>${completion}%</b></div><div class="progress-track"><i style="width:${completion}%"></i></div></div>
   <h3>HSE Module Directory</h3>
   <div class="grid module-grid">${sections.map(([id,name])=>`<button class="module" data-module="${id}"><strong>${name}</strong><span>${state.records.filter(r=>r.module===id).length} records</span></button>`).join("")}</div>`;
   content.querySelectorAll(".module").forEach(b=>b.onclick=()=>renderRecords(b.dataset.module));
 }
 function renderRecords(filterModule=""){
   setPage(tr("records"));
-  const rows=state.records.filter(r=>!filterModule||r.module===filterModule).slice().reverse();
-  document.querySelector("#content").innerHTML=`<div class="toolbar no-print"><div><b>${filterModule?(sections.find(s=>s[0]===filterModule)?.[1]||"Module"):"All Records"}</b></div><button class="btn primary" id="addRecord">${tr("add")}</button></div>
+  const filterRows=()=>state.records.filter(r=>{
+    if(filterModule&&r.module!==filterModule)return false;
+    const q=(document.querySelector("#recordSearch")?.value||"").toLowerCase();
+    return !q||[r.title,r.location,r.responsible,r.module,r.status].some(v=>String(v||"").toLowerCase().includes(q));
+  }).slice().reverse();
+  const draw=()=>{
+    const rows=filterRows();
+    const tbody=document.querySelector("#recordRows");
+    if(tbody)tbody.innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(sections.find(s=>s[0]===r.module)?.[1]||r.module)}</td><td>${escapeHtml(r.title)}</td><td>${escapeHtml(r.location)}</td><td>${escapeHtml(r.responsible)}</td><td><span class="badge ${r.status==="Open"?"open":r.status==="Closed"?"status closed":"status progress"}">${escapeHtml(r.status)}</span></td><td><button class="btn danger delete-record no-print" data-id="${r.id}">Delete</button></td></tr>`).join("")||'<tr><td colspan="7">No records available</td></tr>';
+  };
+  document.querySelector("#content").innerHTML=`<div class="toolbar no-print"><div><b>${filterModule?(sections.find(s=>s[0]===filterModule)?.[1]||"Module"):"All Records"}</b></div><div class="action-row"><input class="search-box" id="recordSearch" placeholder="Search title, location, person or status"><button class="btn primary" id="addRecord">${tr("add")}</button></div></div>
   <div class="card table-wrap"><table><thead><tr><th>Date</th><th>Module</th><th>Title</th><th>Location</th><th>Responsible</th><th>Status</th><th>Action</th></tr></thead>
-  <tbody>${rows.map(r=>`<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(sections.find(s=>s[0]===r.module)?.[1]||r.module)}</td><td>${escapeHtml(r.title)}</td><td>${escapeHtml(r.location)}</td><td>${escapeHtml(r.responsible)}</td><td><span class="badge ${r.status==="Open"?"open":""}">${escapeHtml(r.status)}</span></td><td><button class="btn danger delete-record no-print" data-id="${r.id}">Delete</button></td></tr>`).join("")||'<tr><td colspan="7">No records available</td></tr>'}</tbody></table></div>`;
+  <tbody id="recordRows"></tbody></table></div>`;
+  draw();
+  document.querySelector("#recordSearch").oninput=draw;
   document.querySelector("#addRecord").onclick=()=>openForm(filterModule);
   document.querySelectorAll(".delete-record").forEach(b=>b.onclick=()=>{if(confirm("Delete this record?")){state.records=state.records.filter(r=>r.id!==b.dataset.id);save();renderRecords(filterModule)}})
 }
@@ -151,31 +170,50 @@ function renderReports(){
   setPage(tr("reports"));
   document.querySelector("#content").innerHTML=`<div class="grid stats">
     <div class="card"><b>${state.records.length}</b><span>Total records</span></div><div class="card"><b>${state.records.filter(r=>r.status==="Closed").length}</b><span>Closed</span></div>
-  </div><div class="card" style="margin-top:14px"><div class="toolbar"><img class="report-logo" src="cggc-logo.png" alt="CGGC"><div><button class="btn no-print" id="csvBtn">${tr("export")}</button> <button class="btn primary no-print" id="printBtn">${tr("print")}</button></div></div>
+  </div><div class="card" style="margin-top:14px"><div class="toolbar"><div class="table-title"><img class="report-logo" src="cggc-logo.png" alt="CGGC"><div><b>${escapeHtml(state.projectName)}</b><br><small>HSE Management Report</small></div></div><div><button class="btn no-print" id="jsonBtn">Backup JSON</button> <button class="btn no-print" id="csvBtn">${tr("export")}</button> <button class="btn primary no-print" id="printBtn">${tr("print")}</button></div></div>
   <div class="table-wrap"><table><thead><tr><th>Module</th><th>Records</th><th>Open</th><th>Closed</th></tr></thead><tbody>${sections.map(s=>{const rs=state.records.filter(r=>r.module===s[0]);return `<tr><td>${s[1]}</td><td>${rs.length}</td><td>${rs.filter(r=>r.status==="Open").length}</td><td>${rs.filter(r=>r.status==="Closed").length}</td></tr>`}).join("")}</tbody></table></div></div>`;
-  document.querySelector("#csvBtn").onclick=exportCSV;document.querySelector("#printBtn").onclick=()=>window.print();
+  document.querySelector("#csvBtn").onclick=exportCSV;
+  document.querySelector("#jsonBtn").onclick=exportBackup;
+  document.querySelector("#printBtn").onclick=()=>window.print();
 }
 function exportCSV(){
   const cols=["date","module","title","location","responsible","status","dueDate","action"];
   const csv=[cols.join(","),...state.records.map(r=>cols.map(c=>'"'+String(r[c]||"").replaceAll('"','""')+'"').join(","))].join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="bhpp-hse-records.csv";a.click();URL.revokeObjectURL(a.href);
 }
+function exportBackup(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="bhpp-hse-backup.json";a.click();URL.revokeObjectURL(a.href);
+}
 function renderSettings(){
   setPage(tr("settings"));
   document.querySelector("#content").innerHTML=`<div class="card" style="max-width:720px"><h3>System Settings</h3>
   <form><div class="field"><label>User Role</label><select id="role"><option ${state.role?.includes("Owner")?"selected":""}>Owner / Super Admin</option><option ${state.role==="HSE Manager"?"selected":""}>HSE Manager</option><option ${state.role==="Supervisor"?"selected":""}>Supervisor</option><option ${state.role==="Viewer"?"selected":""}>Viewer</option></select></div>
-  <div class="field"><label>Project</label><input value="Bala Hydro Power Project" id="projectName"></div>
+  <div class="field"><label>Project</label><input value="${escapeHtml(state.projectName||"Bala Hydro Power Project")}" id="projectName"></div>
   <div class="field full"><b>Logo status</b><img src="cggc-logo.png" alt="CGGC" style="height:70px;object-fit:contain"><p>Cleaned and prepared from the supplied CGGC image.</p></div>
-  <div class="field full"><button class="btn primary" type="button" id="saveSettings">Save Settings</button></div></form></div>`;
-  document.querySelector("#saveSettings").onclick=()=>{state.role=document.querySelector("#role").value;save();alert("Settings saved")};
+  <div class="field full action-row"><button class="btn primary" type="button" id="saveSettings">Save Settings</button><button class="btn" type="button" id="backupBtn">Download Backup</button><button class="btn" type="button" id="restoreBtn">Restore Backup</button><input type="file" id="restoreFile" accept="application/json" hidden></div></form></div>`;
+  document.querySelector("#saveSettings").onclick=()=>{state.role=document.querySelector("#role").value;state.projectName=document.querySelector("#projectName").value;save();alert("Settings saved");renderDashboard()};
+  document.querySelector("#backupBtn").onclick=exportBackup;
+  document.querySelector("#restoreBtn").onclick=()=>document.querySelector("#restoreFile").click();
+  document.querySelector("#restoreFile").onchange=async e=>{
+    try{const restored=JSON.parse(await e.target.files[0].text());if(!Array.isArray(restored.records))throw new Error("Invalid backup");state=restored;save();alert("Backup restored");showPage("dashboard")}catch(err){alert("Could not restore backup")}
+  };
 }
 function updateOnline(){
   const el=document.querySelector("#onlineStatus");el.textContent=navigator.onLine?"Online":"Offline";el.className="badge "+(navigator.onLine?"":"open");
 }
-document.querySelector("#language").onchange=()=>{renderNav();showPage(document.querySelector(".nav button.active")?.dataset.page||"dashboard")};
+document.querySelector("#language").onchange=()=>{
+  state.language=document.querySelector("#language").value;save();
+  document.querySelector("html").lang=state.language==="ur"?"ur":state.language==="zh"?"zh":"en";
+  document.querySelector("body").dir=state.language==="ur"?"rtl":"ltr";
+  renderNav();showPage(document.querySelector(".nav button.active")?.dataset.page||"dashboard");
+};
 document.querySelector("#menuBtn").onclick=()=>document.querySelector("#app").classList.toggle("menu-open");
 document.querySelector("#syncBtn").onclick=()=>{save();alert(navigator.onLine?"Local records are ready. Cloud sync is not configured.":"You are offline. Records remain saved locally.")};
 window.addEventListener("online",updateOnline);window.addEventListener("offline",updateOnline);
+document.querySelector("#language").value=state.language||"en";
+document.querySelector("html").lang=state.language||"en";
+document.querySelector("body").dir=state.language==="ur"?"rtl":"ltr";
 renderNav();renderDashboard();updateOnline();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js"));
 </script>
