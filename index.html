@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12372a">
+  <title>BHPP HSE Management System</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root{--green:#12372a;--green2:#1f5a43;--gold:#d4a72c;--cream:#f4f1e8;--white:#fff;--ink:#17231d;--muted:#68756f;--line:#dfe6e1;--danger:#a93434}
+    *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#edf1ed}
+    button,input,select,textarea{font:inherit} button{cursor:pointer}
+    .app{min-height:100vh;display:grid;grid-template-columns:260px 1fr}
+    aside{background:var(--green);color:white;padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+    .brand{display:flex;gap:10px;align-items:center;border-bottom:1px solid #ffffff22;padding:4px 6px 16px;margin-bottom:12px}
+    .brand img{width:48px;height:48px;border-radius:10px;background:white;padding:4px}.brand h1{font-size:16px;margin:0}.brand small{color:#bed1c7}
+    .nav{display:grid;gap:3px}.nav button{border:0;border-radius:8px;background:transparent;color:#dfe9e4;text-align:left;padding:10px 12px}
+    .nav button.active,.nav button:hover{background:white;color:var(--green)}
+    main{min-width:0}.topbar{height:72px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:10}
+    .topbar h2{margin:0;font-size:20px}.top-actions{display:flex;align-items:center;gap:8px}
+    .btn{border:1px solid var(--line);background:white;border-radius:8px;padding:9px 12px;color:var(--ink)}.btn.primary{background:var(--green2);border-color:var(--green2);color:white}.btn.danger{color:var(--danger)}
+    select.lang{padding:8px;border:1px solid var(--line);border-radius:8px;background:white}
+    .content{padding:20px}.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .card{background:white;border:1px solid var(--line);border-radius:12px;padding:16px}.stat{border-top:4px solid var(--gold)}.stat b{display:block;font-size:28px}.stat span{color:var(--muted)}
+    .module-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .module{border:1px solid var(--line);background:white;border-radius:10px;padding:14px;min-height:105px;text-align:left}.module strong{display:block;margin-bottom:8px}.module span{font-size:12px;color:var(--muted)}
+    .toolbar{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px}
+    form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-weight:650;font-size:13px}
+    input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:white}.field textarea{min-height:90px;resize:vertical}
+    table{border-collapse:collapse;width:100%;background:white}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{background:#f7f9f7}
+    .table-wrap{overflow:auto}.badge{display:inline-block;padding:3px 8px;border-radius:20px;background:#edf5ef;color:var(--green2);font-size:12px}.badge.open{background:#fff1d6;color:#805900}
+    .hidden{display:none!important}.mobile-menu{display:none}
+    .notice{border-left:4px solid var(--gold);background:#fffaf0;padding:10px 12px;color:#67531f;margin-bottom:14px}
+    @media(max-width:1050px){.stats,.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:700px){.app{display:block}aside{position:fixed;z-index:30;width:260px;transform:translateX(-100%);transition:.2s}.app.menu-open aside{transform:none}.mobile-menu{display:block}.topbar{padding:0 12px}.topbar h2{font-size:16px}.content{padding:12px}.stats,.module-grid{grid-template-columns:1fr}form{grid-template-columns:1fr}.field.full{grid-column:auto}}
+    @media print{aside,.topbar,.toolbar,.no-print{display:none!important}.app{display:block}.content{padding:0}.card{border:0}}
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside>
+    <div class="brand">
+      <img src="icon.svg" alt="HSE">
+      <div><h1>BHPP HSE</h1><small>Hydropower Project</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:8px"><button class="btn mobile-menu" id="menuBtn">☰</button><h2 id="pageTitle">Dashboard</h2></div>
+      <div class="top-actions">
+        <span class="badge" id="onlineStatus">Online</span>
+        <select class="lang" id="language" aria-label="Language"><option value="en">English</option><option value="ur">اردو</option><option value="zh">中文</option></select>
+        <button class="btn no-print" id="syncBtn">Sync</button>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<script>
+const T={
+  en:{dashboard:"Dashboard",records:"HSE Records",reports:"Reports",settings:"Settings",add:"Add Record",export:"Export CSV",print:"Print Report",newRecord:"New HSE Record",project:"Hydropower Project HSE"},
+  ur:{dashboard:"ڈیش بورڈ",records:"HSE ریکارڈز",reports:"رپورٹس",settings:"ترتیبات",add:"نیا ریکارڈ",export:"CSV برآمد",print:"رپورٹ پرنٹ",newRecord:"نیا HSE ریکارڈ",project:"ہائیڈرو پاور پروجیکٹ HSE"},
+  zh:{dashboard:"仪表板",records:"HSE记录",reports:"报告",settings:"设置",add:"新增记录",export:"导出CSV",print:"打印报告",newRecord:"新增HSE记录",project:"水电项目HSE"}
+};
+const sections=[
+ ["project","Project Management"],["hse","HSE Management"],["risk","Risk Management"],["ptw","Permit to Work"],
+ ["civil","Civil Works"],["underground","Underground Works"],["mechanical","Mechanical Works"],["electrical","Electrical Works"],
+ ["testing","Testing"],["commissioning","Commissioning"],["lifting","Lifting"],["plant","Plant & Machinery"],
+ ["scaffolding","Scaffolding"],["fire","Fire Safety"],["emergency","Emergency"],["welfare","Welfare Facilities"],
+ ["health","Occupational Health"],["environment","Environment"],["traffic","Traffic Management"],["training","Training"],
+ ["incident","Incident Management"],["inspection","Inspection & Audit"],["documentation","Documentation"],["reporting","Reporting"]
+];
+let state={records:[],role:"Owner / Super Admin"};
+try{state=JSON.parse(localStorage.getItem("bhpp-hse-state"))||state}catch(e){}
+
+function tr(key){const lang=document.querySelector("#language").value;return T[lang]?.[key]||T.en[key]||key}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+function save(){localStorage.setItem("bhpp-hse-state",JSON.stringify(state))}
+function setPage(title){document.querySelector("#pageTitle").textContent=title}
+
+function renderNav(){
+  const nav=document.querySelector("#nav");
+  nav.innerHTML=`<button data-page="dashboard" class="active">▦ <span>${tr("dashboard")}</span></button>
+    <button data-page="records">▤ <span>${tr("records")}</span></button>
+    <button data-page="reports">▧ <span>${tr("reports")}</span></button>
+    <button data-page="settings">⚙ <span>${tr("settings")}</span></button>`;
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+}
+function showPage(page){
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  document.querySelector("#app").classList.remove("menu-open");
+  if(page==="dashboard")renderDashboard();
+  if(page==="records")renderRecords();
+  if(page==="reports")renderReports();
+  if(page==="settings")renderSettings();
+}
+function renderDashboard(){
+  setPage(tr("dashboard"));
+  const open=state.records.filter(r=>r.status==="Open").length;
+  const today=state.records.filter(r=>r.date===new Date().toISOString().slice(0,10)).length;
+  const content=document.querySelector("#content");
+  content.innerHTML=`<div class="notice">Offline mode is active. Records are saved on this device and can be exported as CSV.</div>
+  <div class="grid stats">
+    <div class="card stat"><b>${state.records.length}</b><span>Total Records</span></div>
+    <div class="card stat"><b>${open}</b><span>Open Actions</span></div>
+    <div class="card stat"><b>${today}</b><span>Today</span></div>
+    <div class="card stat"><b>${sections.length}</b><span>HSE Modules</span></div>
+  </div>
+  <h3>HSE Module Directory</h3>
+  <div class="grid module-grid">${sections.map(([id,name])=>`<button class="module" data-module="${id}"><strong>${name}</strong><span>${state.records.filter(r=>r.module===id).length} records</span></button>`).join("")}</div>`;
+  content.querySelectorAll(".module").forEach(b=>b.onclick=()=>renderRecords(b.dataset.module));
+}
+function renderRecords(filterModule=""){
+  setPage(tr("records"));
+  const rows=state.records.filter(r=>!filterModule||r.module===filterModule).slice().reverse();
+  document.querySelector("#content").innerHTML=`<div class="toolbar no-print"><div><b>${filterModule?(sections.find(s=>s[0]===filterModule)?.[1]||"Module"):"All Records"}</b></div><button class="btn primary" id="addRecord">${tr("add")}</button></div>
+  <div class="card table-wrap"><table><thead><tr><th>Date</th><th>Module</th><th>Title</th><th>Location</th><th>Responsible</th><th>Status</th><th>Action</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(sections.find(s=>s[0]===r.module)?.[1]||r.module)}</td><td>${escapeHtml(r.title)}</td><td>${escapeHtml(r.location)}</td><td>${escapeHtml(r.responsible)}</td><td><span class="badge ${r.status==="Open"?"open":""}">${escapeHtml(r.status)}</span></td><td><button class="btn danger delete-record no-print" data-id="${r.id}">Delete</button></td></tr>`).join("")||'<tr><td colspan="7">No records available</td></tr>'}</tbody></table></div>`;
+  document.querySelector("#addRecord").onclick=()=>openForm(filterModule);
+  document.querySelectorAll(".delete-record").forEach(b=>b.onclick=()=>{if(confirm("Delete this record?")){state.records=state.records.filter(r=>r.id!==b.dataset.id);save();renderRecords(filterModule)}})
+}
+function openForm(module=""){
+  setPage(tr("newRecord"));
+  document.querySelector("#content").innerHTML=`<div class="card"><form id="recordForm">
+    <div class="field"><label>Date *</label><input name="date" type="date" required value="${new Date().toISOString().slice(0,10)}"></div>
+    <div class="field"><label>Module *</label><select name="module" required>${sections.map(s=>`<option value="${s[0]}" ${s[0]===(module||"hse")?"selected":""}>${s[1]}</option>`).join("")}</select></div>
+    <div class="field full"><label>Title / Observation *</label><input name="title" required></div>
+    <div class="field"><label>Location / Area *</label><input name="location" required></div>
+    <div class="field"><label>Responsible Person *</label><input name="responsible" required></div>
+    <div class="field"><label>Status</label><select name="status"><option>Open</option><option>In Progress</option><option>Closed</option></select></div>
+    <div class="field"><label>Due Date</label><input name="dueDate" type="date"></div>
+    <div class="field full"><label>Corrective / Preventive Action</label><textarea name="action"></textarea></div>
+    <div class="field full"><label>Photos</label><input name="photos" type="file" accept="image/*" multiple></div>
+    <div class="field full" style="grid-auto-flow:column;justify-content:start"><button class="btn primary" type="submit">Save Record</button><button class="btn" type="button" id="cancelForm">Cancel</button></div>
+  </form></div>`;
+  document.querySelector("#cancelForm").onclick=()=>renderRecords(module);
+  document.querySelector("#recordForm").onsubmit=async e=>{
+    e.preventEvent?.();
+    e.preventDefault();
+    const fd=new FormData(e.currentTarget);const photos=[];
+    const files=fd.getAll("photos");for(const f of files){if(f&&f.size&&f.size<1500000){photos.push(await new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(f)}))}}
+    state.records.push({id:crypto.randomUUID(),date:fd.get("date"),module:fd.get("module"),title:fd.get("title"),location:fd.get("location"),responsible:fd.get("responsible"),status:fd.get("status"),dueDate:fd.get("dueDate"),action:fd.get("action"),photos});
+    save();renderRecords(fd.get("module"));
+  };
+}
+function renderReports(){
+  setPage(tr("reports"));
+  document.querySelector("#content").innerHTML=`<div class="grid stats">
+    <div class="card"><b>${state.records.length}</b><span>Total records</span></div><div class="card"><b>${state.records.filter(r=>r.status==="Closed").length}</b><span>Closed</span></div>
+  </div><div class="card" style="margin-top:14px"><div class="toolbar"><b>HSE Report Summary</b><div><button class="btn no-print" id="csvBtn">${tr("export")}</button> <button class="btn primary no-print" id="printBtn">${tr("print")}</button></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Module</th><th>Records</th><th>Open</th><th>Closed</th></tr></thead><tbody>${sections.map(s=>{const rs=state.records.filter(r=>r.module===s[0]);return `<tr><td>${s[1]}</td><td>${rs.length}</td><td>${rs.filter(r=>r.status==="Open").length}</td><td>${rs.filter(r=>r.status==="Closed").length}</td></tr>`}).join("")}</tbody></table></div></div>`;
+  document.querySelector("#csvBtn").onclick=exportCSV;document.querySelector("#printBtn").onclick=()=>window.print();
+}
+function exportCSV(){
+  const cols=["date","module","title","location","responsible","status","dueDate","action"];
+  const csv=[cols.join(","),...state.records.map(r=>cols.map(c=>'"'+String(r[c]||"").replaceAll('"','""')+'"').join(","))].join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="bhpp-hse-records.csv";a.click();URL.revokeObjectURL(a.href);
+}
+function renderSettings(){
+  setPage(tr("settings"));
+  document.querySelector("#content").innerHTML=`<div class="card" style="max-width:720px"><h3>System Settings</h3>
+  <form><div class="field"><label>User Role</label><select id="role"><option ${state.role?.includes("Owner")?"selected":""}>Owner / Super Admin</option><option ${state.role==="HSE Manager"?"selected":""}>HSE Manager</option><option ${state.role==="Supervisor"?"selected":""}>Supervisor</option><option ${state.role==="Viewer"?"selected":""}>Viewer</option></select></div>
+  <div class="field"><label>Project</label><input value="Bala Hydro Power Project" id="projectName"></div>
+  <div class="field full"><b>Logo status</b><p>The CGGC official logo is not bundled. Use the actual licensed image before publishing formal reports.</p></div>
+  <div class="field full"><button class="btn primary" type="button" id="saveSettings">Save Settings</button></div></form></div>`;
+  document.querySelector("#saveSettings").onclick=()=>{state.role=document.querySelector("#role").value;save();alert("Settings saved")};
+}
+function updateOnline(){
+  const el=document.querySelector("#onlineStatus");el.textContent=navigator.onLine?"Online":"Offline";el.className="badge "+(navigator.onLine?"":"open");
+}
+document.querySelector("#language").onchange=()=>{renderNav();showPage(document.querySelector(".nav button.active")?.dataset.page||"dashboard")};
+document.querySelector("#menuBtn").onclick=()=>document.querySelector("#app").classList.toggle("menu-open");
+document.querySelector("#syncBtn").onclick=()=>{save();alert(navigator.onLine?"Local records are ready. Cloud sync is not configured.":"You are offline. Records remain saved locally.")};
+window.addEventListener("online",updateOnline);window.addEventListener("offline",updateOnline);
+renderNav();renderDashboard();updateOnline();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js"));
+</script>
+</body>
+</html>
